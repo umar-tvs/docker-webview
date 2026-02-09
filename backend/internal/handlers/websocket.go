@@ -71,7 +71,7 @@ func (h *WebSocketHandler) StreamLogs(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	// Start streaming logs
-	reader, err := h.dockerService.StreamLogs(ctx, id)
+	reader, isRunning, err := h.dockerService.StreamLogs(ctx, id)
 	if err != nil {
 		log.Printf("Failed to stream logs: %v", err)
 		conn.WriteJSON(map[string]string{"error": err.Error()})
@@ -79,8 +79,21 @@ func (h *WebSocketHandler) StreamLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	defer reader.Close()
 
+	// Send initial status message
+	conn.WriteJSON(map[string]interface{}{
+		"type":      "status",
+		"isRunning": isRunning,
+	})
+
 	// Stream logs to WebSocket
 	h.streamLogsToWebSocket(ctx, conn, reader)
+
+	// Send end message when stream completes (for stopped containers)
+	if !isRunning {
+		conn.WriteJSON(map[string]interface{}{
+			"type": "end",
+		})
+	}
 }
 
 // streamLogsToWebSocket reads from Docker log stream and sends to WebSocket

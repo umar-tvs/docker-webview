@@ -9,8 +9,10 @@ const WS_BASE = `${WS_PROTOCOL}//${window.location.host}`;
 export function useLogStream(containerId: string | null) {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [connected, setConnected] = useState(false);
+  const [isLive, setIsLive] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
+  const shouldReconnectRef = useRef(true);
 
   const clearLogs = useCallback(() => {
     setLogs([]);
@@ -20,6 +22,8 @@ export function useLogStream(containerId: string | null) {
     // Clear logs when container changes
     setLogs([]);
     setConnected(false);
+    setIsLive(false);
+    shouldReconnectRef.current = true;
 
     if (!containerId) {
       return;
@@ -29,6 +33,8 @@ export function useLogStream(containerId: string | null) {
     const maxRetries = 5;
 
     const connect = () => {
+      if (!shouldReconnectRef.current) return;
+
       try {
         const ws = new WebSocket(`${WS_BASE}/ws/logs/${containerId}`);
         wsRef.current = ws;
@@ -40,10 +46,31 @@ export function useLogStream(containerId: string | null) {
 
         ws.onmessage = (event) => {
           try {
-            const logEntry: LogEntry = JSON.parse(event.data);
-            setLogs((prev) => [...prev, logEntry]);
+            const data = JSON.parse(event.data);
+            
+            // Handle status messages
+            if (data.type === 'status') {
+              setIsLive(data.isRunning);
+              // Don't reconnect for stopped containers
+              if (!data.isRunning) {
+                shouldReconnectRef.current = false;
+              }
+              return;
+            }
+            
+            // Handle end message (stream completed for stopped container)
+            if (data.type === 'end') {
+              shouldReconnectRef.current = false;
+              return;
+            }
+            
+            // Handle log entries
+            const logEntry: LogEntry = data;
+            if (logEntry.message !== undefined) {
+              setLogs((prev) => [...prev, logEntry]);
+            }
           } catch (e) {
-            console.error('Failed to parse log entry:', e);
+            console.error('Failed to parse message:', e);
           }
         };
 
@@ -55,8 +82,8 @@ export function useLogStream(containerId: string | null) {
           setConnected(false);
           wsRef.current = null;
 
-          // Attempt reconnection with exponential backoff
-          if (retryCount < maxRetries) {
+          // Only reconnect if we should (running container or connection error)
+          if (shouldReconnectRef.current && retryCount < maxRetries) {
             const delay = Math.min(1000 * Math.pow(2, retryCount), 10000);
             retryCount++;
             reconnectTimeoutRef.current = window.setTimeout(connect, delay);
@@ -70,6 +97,7 @@ export function useLogStream(containerId: string | null) {
     connect();
 
     return () => {
+      shouldReconnectRef.current = false;
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
       }
@@ -80,7 +108,7 @@ export function useLogStream(containerId: string | null) {
     };
   }, [containerId]);
 
-  return { logs, connected, clearLogs };
+  return { logs, connected, isLive, clearLogs };
 }
 
 export function useContainerEvents() {

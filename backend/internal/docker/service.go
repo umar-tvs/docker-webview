@@ -158,21 +158,30 @@ func (s *Service) GetLogs(ctx context.Context, id string, tail string, since str
 }
 
 // StreamLogs returns a reader for streaming container logs
-func (s *Service) StreamLogs(ctx context.Context, id string) (io.ReadCloser, error) {
+// It only follows logs if the container is running
+func (s *Service) StreamLogs(ctx context.Context, id string) (io.ReadCloser, bool, error) {
+	// Check if container is running
+	inspect, err := s.client.ContainerInspect(ctx, id)
+	if err != nil {
+		return nil, false, fmt.Errorf("failed to inspect container: %w", err)
+	}
+
+	isRunning := inspect.State.Running
+
 	options := container.LogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 		Timestamps: true,
-		Follow:     true,
-		Tail:       "100", // Start with last 100 lines
+		Follow:     isRunning, // Only follow if container is running
+		Tail:       "100",     // Start with last 100 lines
 	}
 
 	reader, err := s.client.ContainerLogs(ctx, id, options)
 	if err != nil {
-		return nil, fmt.Errorf("failed to stream container logs: %w", err)
+		return nil, false, fmt.Errorf("failed to stream container logs: %w", err)
 	}
 
-	return reader, nil
+	return reader, isRunning, nil
 }
 
 // StreamEvents returns a channel of container events

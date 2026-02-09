@@ -43,7 +43,7 @@ function highlightText(text: string, search: string): React.ReactNode {
 
 export function LogViewer({ containerId, onClose }: LogViewerProps) {
   const { data: container } = useContainer(containerId);
-  const { logs, connected, clearLogs } = useLogStream(containerId);
+  const { logs, connected, isLive, clearLogs } = useLogStream(containerId);
   const [search, setSearch] = useState('');
   const [autoScroll, setAutoScroll] = useState(true);
   const logsEndRef = useRef<HTMLDivElement>(null);
@@ -102,10 +102,10 @@ export function LogViewer({ containerId, onClose }: LogViewerProps) {
           <div className="flex items-center gap-1.5">
             <Circle
               size={8}
-              className={connected ? 'fill-green-500 text-green-500' : 'fill-gray-400 text-gray-400'}
+              className={isLive ? 'fill-green-500 text-green-500' : 'fill-gray-400 text-gray-400'}
             />
             <span className="text-xs text-gray-500">
-              {connected ? 'Live' : 'Disconnected'}
+              {isLive ? 'Live' : (connected ? 'Loading...' : 'Static')}
             </span>
           </div>
           <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
