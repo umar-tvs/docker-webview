@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { LogEntry, ContainerEvent } from '../types/container';
 
-const WS_BASE = `ws://${window.location.hostname}:${window.location.port || '5173'}`;
+// Use current host for WebSocket connection (works for both dev and production)
+const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const WS_BASE = `${WS_PROTOCOL}//${window.location.host}`;
 
 export function useLogStream(containerId: string | null) {
   const [logs, setLogs] = useState<LogEntry[]>([]);

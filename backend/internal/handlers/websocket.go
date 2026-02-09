@@ -22,12 +22,11 @@ var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
 	CheckOrigin: func(r *http.Request) bool {
-		// Allow connections from local development servers
 		origin := r.Header.Get("Origin")
-		return origin == "http://localhost:5173" ||
-			origin == "http://localhost:3000" ||
-			origin == "http://127.0.0.1:5173" ||
-			origin == "http://127.0.0.1:3000"
+		// Allow connections from localhost (any port) for development and production
+		return strings.HasPrefix(origin, "http://localhost:") ||
+			strings.HasPrefix(origin, "http://127.0.0.1:") ||
+			origin == ""  // Allow when served from same origin (no Origin header)
 	},
 }
 

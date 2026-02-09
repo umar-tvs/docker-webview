@@ -94,6 +94,45 @@ npm run dev
 
 The frontend will start on `http://localhost:5173`.
 
+## Production Build
+
+Build a single binary that includes the frontend:
+
+```bash
+make build
+```
+
+This will:
+1. Build the React frontend
+2. Copy the build output to `backend/cmd/server/static/`
+3. Build the Go binary with embedded frontend
+
+Run the production build:
+
+```bash
+./docker-webview
+```
+
+Or build and run in one command:
+
+```bash
+make run
+```
+
+### Makefile Commands
+
+| Command | Description |
+|---------|-------------|
+| `make build` | Build complete application (frontend + backend) |
+| `make build-frontend` | Build only the frontend |
+| `make build-backend` | Build only the backend binary |
+| `make run` | Build (if needed) and run the binary |
+| `make clean` | Remove all build artifacts |
+| `make dev-frontend` | Run frontend dev server |
+| `make dev-backend` | Run backend dev server |
+| `make install-deps` | Install all dependencies |
+| `make help` | Show all available commands |
+
 ## API Endpoints
 
 ### REST API
