@@ -17,9 +17,11 @@ export function useLogStream(containerId: string | null) {
   }, []);
 
   useEffect(() => {
+    // Clear logs when container changes
+    setLogs([]);
+    setConnected(false);
+
     if (!containerId) {
-      setLogs([]);
-      setConnected(false);
       return;
     }
 
